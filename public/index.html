@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spam Email Classifier</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .clear-btn {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .clear-btn:hover {
+            background: #d0d0d0;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result.spam {
+            background: #fee;
+            border: 2px solid #f88;
+        }
+
+        .result.legitimate {
+            background: #efe;
+            border: 2px solid #8f8;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .result-title {
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+
+        .result.spam .result-title {
+            color: #c33;
+        }
+
+        .result.legitimate .result-title {
+            color: #3c3;
+        }
+
+        .result-icon {
+            font-size: 2em;
+        }
+
+        .confidence {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 15px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .confidence-fill.high {
+            background: linear-gradient(90deg, #ff6b6b, #ee5a6f);
+        }
+
+        .confidence-fill.low {
+            background: linear-gradient(90deg, #51cf66, #37b24d);
+        }
+
+        .clean-text {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 0.9em;
+            color: #555;
+            border: 1px solid #ddd;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            border: 2px solid #f88;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            color: #c33;
+        }
+
+        .examples {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .examples h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .example-btn {
+            display: inline-block;
+            padding: 8px 15px;
+            margin: 5px 5px 5px 0;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.2s;
+        }
+
+        .example-btn:hover {
+            background: #5568d3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📧 Spam Email Classifier</h1>
+        <p class="subtitle">Powered by Machine Learning</p>
+
+        <form id="classifyForm">
+            <div class="input-group">
+                <label for="emailText">Enter email text to classify:</label>
+                <textarea id="emailText" rows="10" placeholder="Paste your email here..."></textarea>
+            </div>
+
+            <div class="button-group">
+                <button type="submit" id="classifyBtn">Classify Email</button>
+                <button type="button" class="clear-btn" id="clearBtn">Clear</button>
+            </div>
+        </form>
+
+        <div class="examples">
+            <h3>Try these examples:</h3>
+            <button class="example-btn" onclick="fillExample('spam')">Spam Example</button>
+            <button class="example-btn" onclick="fillExample('legitimate')">Legitimate Example</button>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const API_URL = window.location.hostname === 'localhost' 
+            ? 'http://localhost:8000' 
+            : '/api';
+
+        const form = document.getElementById('classifyForm');
+        const emailText = document.getElementById('emailText');
+        const classifyBtn = document.getElementById('classifyBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const resultDiv = document.getElementById('result');
+
+        const examples = {
+            spam: "URGENT: You've won $1,000,000! Click here to claim your prize now! Limited time offer!",
+            legitimate: "Meeting scheduled for tomorrow at 2 PM. Please prepare the quarterly report and bring it to the conference room."
+        };
+
+        function fillExample(type) {
+            emailText.value = examples[type];
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const text = emailText.value.trim();
+            if (!text) {
+                alert('Please enter some email text');
+                return;
+            }
+
+            classifyBtn.disabled = true;
+            classifyBtn.innerHTML = '<div class="loading"></div> Analyzing...';
+            resultDiv.innerHTML = '';
+
+            try {
+                const response = await fetch(`${API_URL}/predict`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email_text: text })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                displayResult(data);
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> ${error.message}<br>
+                        Make sure the API server is running.
+                    </div>
+                `;
+            } finally {
+                classifyBtn.disabled = false;
+                classifyBtn.innerHTML = 'Classify Email';
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            emailText.value = '';
+            resultDiv.innerHTML = '';
+        });
+
+        function displayResult(data) {
+            const isSpam = data.prediction === 'SPAM';
+            const confidence = data.confidence || 0;
+            const confidencePercent = (confidence * 100).toFixed(1);
+            const confidenceClass = confidence > 0.7 ? 'high' : 'low';
+
+            resultDiv.innerHTML = `
+                <div class="result ${isSpam ? 'spam' : 'legitimate'} show">
+                    <div class="result-header">
+                        <span class="result-icon">${isSpam ? '🚫' : '✅'}</span>
+                        <span class="result-title">${data.prediction}</span>
+                    </div>
+                    <div class="confidence">
+                        Confidence: ${confidencePercent}%
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill ${confidenceClass}" style="width: ${confidencePercent}%">
+                            ${confidencePercent}%
+                        </div>
+                    </div>
+                    <div>
+                        <strong>Processed text:</strong>
+                        <div class="clean-text">${data.clean_text || ''}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Test API connection on load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                if (!data.model_loaded) {
+                    console.warn('Model not loaded on server');
+                }
+            } catch (error) {
+                console.error('Could not connect to API:', error);
+            }
+        });
+    </script>
+</body>
+</html>

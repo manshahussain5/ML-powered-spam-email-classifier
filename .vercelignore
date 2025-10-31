@@ -1,0 +1,60 @@
+# Ignore files that shouldn't be deployed to Vercel
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Documentation (keep essentials)
+# *.md
+
+# Large visualization files (regenerate as needed)
+*.png
+*.jpg
+*.jpeg
+
+# Development files
+test_*.py
+*_test.py
+tests/
+
+# Logs
+*.log
+
+# Notebooks
+*.ipynb
+.ipynb_checkpoints/
+
+# Model comparison files (not needed for API)
+model_comparison.png
+feature_importance.png
+confusion_matrix.png
+
+# Keep these:
+# requirements.txt
+# app.py
+# spam_classifier.py
+# vercel.json
+# best_naive_bayes_model.pkl
+# public/index.html
